@@ -1,7 +1,8 @@
-.PHONY: all build run clean
+.PHONY: all build run run-nvme boot-nvme clean
 
 KERNEL_ELF := target/x86_64-unknown-none/release/tckernel
-KERNEL_SOURCES := $(wildcard src/*.rs)
+KERNEL_SOURCES := $(shell find src -type f -name '*.rs' -print)
+NVME_IMAGE := nvme.img
 
 all: build
 
@@ -25,6 +26,16 @@ os.img: boot.asm kernel.bin
 run: os.img
 	qemu-system-x86_64 -drive if=floppy,format=raw,file=os.img
 
+$(NVME_IMAGE): os.img
+	truncate -s 64M $@
+	dd if=os.img of=$@ conv=notrunc status=none
+
+run-nvme: $(NVME_IMAGE) os.img
+	qemu-system-x86_64 -machine q35 -boot order=a -drive if=floppy,format=raw,file=os.img -drive if=none,format=raw,file=$(NVME_IMAGE),id=nvme0 -device nvme,drive=nvme0,serial=tckernel-nvme
+
+boot-nvme: $(NVME_IMAGE)
+	qemu-system-x86_64 -machine q35 -drive if=none,format=raw,file=$(NVME_IMAGE),id=nvme0 -device nvme,drive=nvme0,serial=tckernel-nvme
+
 clean:
-	rm -f boot.bin kernel.bin os.img
+	rm -f boot.bin kernel.bin os.img $(NVME_IMAGE)
 	cargo clean

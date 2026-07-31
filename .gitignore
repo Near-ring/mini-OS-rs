@@ -2,5 +2,6 @@
 /boot.bin
 /kernel.bin
 /os.img
+/nvme.img
 Cargo.lock
 
