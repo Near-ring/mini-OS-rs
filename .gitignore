@@ -1,0 +1,6 @@
+/target
+/boot.bin
+/kernel.bin
+/os.img
+Cargo.lock
+
